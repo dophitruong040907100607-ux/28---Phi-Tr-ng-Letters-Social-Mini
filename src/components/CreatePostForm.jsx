@@ -9,7 +9,7 @@ function sanitizeText(rawText) {
     .trim();
 }
 
-function CreatePostForm({ onAddPost }) {
+function CreatePostForm({ onAddPost, sending = false }) {
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState("React");
   const [content, setContent] = useState("");
@@ -35,7 +35,7 @@ function CreatePostForm({ onAddPost }) {
     return nextErrors;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const cleanAuthor = sanitizeText(author);
@@ -47,11 +47,13 @@ function CreatePostForm({ onAddPost }) {
       return;
     }
 
-    onAddPost({
+    const success = await onAddPost({
       author: cleanAuthor,
       topic,
       content: cleanContent,
     });
+
+    if (success === false) return;
 
     setAuthor("");
     setTopic("React");
@@ -121,9 +123,9 @@ function CreatePostForm({ onAddPost }) {
           )}
         </div>
 
-        <button type="submit" className="primary-button">
-          <span aria-hidden="true">＋</span>
-          Đăng bài
+        <button type="submit" className="primary-button" disabled={sending}>
+          <span aria-hidden="true">{sending ? "…" : "＋"}</span>
+          {sending ? "Đang gửi..." : "Đăng bài"}
         </button>
       </form>
     </section>

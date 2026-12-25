@@ -11,13 +11,20 @@ function PostCard({
   post,
   onLike,
   onDelete,
+  onEdit,
   onReact,
   onAddComment,
-  onToggleBookmark,
 }) {
   console.log("Render PostCard:", post.id);
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(post.content);
+  const [editTopic, setEditTopic] = useState(post.topic || "React");
+  const [editError, setEditError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const isLongPost = post.content.length > 120;
   const comments = post.comments || [];
   const reactionCounts = post.reactions || {};
   const totalReactions = Object.values(reactionCounts).reduce(
@@ -36,6 +43,30 @@ function PostCard({
     setShowComments(true);
   }
 
+  function handleStartEdit() {
+    setEditContent(post.content);
+    setEditTopic(post.topic || "React");
+    setEditError("");
+    setConfirmDelete(false);
+    setIsEditing(true);
+  }
+
+  function handleSaveEdit(e) {
+    e.preventDefault();
+    const cleanContent = editContent.trim();
+    if (cleanContent.length < 5) {
+      setEditError("Nội dung bài viết cần tối thiểu 5 ký tự.");
+      return;
+    }
+    if (cleanContent.length > 250) {
+      setEditError("Nội dung không được vượt quá 250 ký tự.");
+      return;
+    }
+    onEdit(post.id, { content: cleanContent, topic: editTopic });
+    setIsEditing(false);
+    setEditError("");
+  }
+
   return (
     <article className="post-card">
       <div className="post-meta">
@@ -49,16 +80,58 @@ function PostCard({
           </div>
           {post.topic && <span className="topic-badge">{post.topic}</span>}
         </div>
-        <button
-          className={`bookmark-button ${post.bookmarked ? "is-bookmarked" : ""}`}
-          onClick={() => onToggleBookmark(post.id)}
-          aria-label={post.bookmarked ? "Bỏ đánh dấu" : "Đánh dấu bài viết"}
-          title={post.bookmarked ? "Bỏ đánh dấu" : "Đánh dấu bài viết"}
-        >
-          {post.bookmarked ? "★" : "☆"}
-        </button>
       </div>
-      <p>{post.content}</p>
+      {isEditing ? (
+        <form className="edit-post-form" onSubmit={handleSaveEdit}>
+          <select
+            value={editTopic}
+            onChange={(e) => setEditTopic(e.target.value)}
+            aria-label="Chủ đề bài viết"
+          >
+            <option value="React">React</option>
+            <option value="JavaScript">JavaScript</option>
+            <option value="UI/UX">UI/UX</option>
+            <option value="Chia sẻ học tập">Chia sẻ học tập</option>
+          </select>
+          <textarea
+            rows="3"
+            value={editContent}
+            onChange={(e) => {
+              setEditContent(e.target.value);
+              if (editError) setEditError("");
+            }}
+            aria-label="Chỉnh sửa nội dung bài viết"
+          />
+          {editError && <small className="error-text">{editError}</small>}
+          <div className="edit-post-actions">
+            <button
+              type="button"
+              className="cancel-button"
+              onClick={() => setIsEditing(false)}
+            >
+              Hủy
+            </button>
+            <button type="submit">Lưu thay đổi</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p>
+            {expanded || !isLongPost
+              ? post.content
+              : post.content.slice(0, 120) + "..."}
+          </p>
+          {isLongPost && (
+            <button
+              type="button"
+              className="expand-button"
+              onClick={() => setExpanded((v) => !v)}
+            >
+              {expanded ? "Thu gọn" : "Xem thêm"}
+            </button>
+          )}
+        </>
+      )}
       <div className="reaction-bar">
         <div className="reaction-picker" aria-label="Chọn cảm xúc">
           {reactions.map((reaction) => (
@@ -83,18 +156,45 @@ function PostCard({
         <span className="like-count">{totalInteractions} cảm xúc</span>
         <div className="post-action-buttons">
           <button
-            className={`like-button ${post.selectedLike ? "is-liked" : ""}`}
+            type="button"
+            className={`like-button ${post.liked ? "is-liked" : ""}`}
             onClick={() => onLike(post.id)}
           >
-            <span aria-hidden="true">{post.selectedLike ? "♥" : "♡"}</span>
-            Thích
+            {post.liked ? "♥ Đã thích" : "♡ Thích"} ({post.likes})
           </button>
           <button
-            className="delete-button"
-            onClick={() => onDelete(post.id)}
+            type="button"
+            className="edit-button"
+            onClick={handleStartEdit}
           >
-            <span aria-hidden="true">×</span> Xóa
+            <span aria-hidden="true">✎</span> Sửa
           </button>
+          {confirmDelete ? (
+            <span className="confirm-delete-group">
+              <button
+                type="button"
+                className="delete-button"
+                onClick={() => onDelete(post.id)}
+              >
+                Xác nhận
+              </button>
+              <button
+                type="button"
+                className="cancel-button"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Hủy
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="delete-button"
+              onClick={() => setConfirmDelete(true)}
+            >
+              <span aria-hidden="true">×</span> Xóa
+            </button>
+          )}
         </div>
       </div>
       <div className="comment-section">
