@@ -7,6 +7,8 @@ const DEVELOPER = {
   githubHandle: "dophitruong040907100607-ux",
   githubUrl: "https://github.com/dophitruong040907100607-ux",
   facebookUrl: "https://www.facebook.com/share/1FGCSqxTKf/?mibextid=wwXIfr",
+  instagramUrl: "https://www.instagram.com/ptruo_ng?evlk=MXkxcmVlcTQydDJtZw==",
+  tiktokUrl: "https://www.tiktok.com/@phitruong424",
 };
 
 function GitHubIcon() {
@@ -21,6 +23,24 @@ function FacebookIcon() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
       <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07c0 6.02 4.39 11.01 10.13 11.92v-8.43H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.49h-2.79v8.43C19.61 23.08 24 18.09 24 12.07Z" />
+    </svg>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="2" />
+      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
+      <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path d="M19.6 6.7a5.1 5.1 0 0 1-3.2-4.6h-3.7v13.2a2.9 2.9 0 1 1-2.9-2.9c.4 0 .8.1 1.1.2V8.8a6.7 6.7 0 1 0 5.5 6.5V9a8.8 8.8 0 0 0 5.1 1.6V6.9c-.7 0-1.3-.1-1.9-.2Z" />
     </svg>
   );
 }
@@ -114,6 +134,36 @@ function Footer({
                 >
                   <FacebookIcon />
                   <span>Facebook (chưa gắn link)</span>
+                </span>
+              )}
+
+              <a
+                href={DEVELOPER.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-link is-instagram"
+              >
+                <InstagramIcon />
+                <span>Instagram</span>
+              </a>
+
+              {DEVELOPER.tiktokUrl ? (
+                <a
+                  href={DEVELOPER.tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="social-link is-tiktok"
+                >
+                  <TikTokIcon />
+                  <span>TikTok</span>
+                </a>
+              ) : (
+                <span
+                  className="social-link is-tiktok is-pending"
+                  title="Chưa gắn link TikTok"
+                >
+                  <TikTokIcon />
+                  <span>TikTok (chưa gắn link)</span>
                 </span>
               )}
             </div>

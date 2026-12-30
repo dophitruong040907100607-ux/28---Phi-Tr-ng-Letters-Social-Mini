@@ -18,7 +18,7 @@ function getFallbackImageForPost(postId, index = 0) {
 function isStaleBundledImage(url) {
   return (
     typeof url === "string" &&
-    /\/(?:src\/)?assets\/post-\d+(?:-[^/.]+)?\.jpg$/i.test(url)
+    /\/(?:src\/)?assets\/post-\d+(?:-[^/.]+)?\.jpg(?:[?#].*)?$/i.test(url)
   );
 }
 

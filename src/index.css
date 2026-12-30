@@ -1031,6 +1031,16 @@ body[data-theme="dark"] .post-time {
   color: #ffffff;
 }
 
+.social-link.is-instagram {
+  background: linear-gradient(135deg, #f58529, #dd2a7b 55%, #8134af);
+  color: #ffffff;
+}
+
+.social-link.is-tiktok {
+  background: #111111;
+  color: #ffffff;
+}
+
 .social-link.is-pending {
   opacity: 0.6;
   cursor: default;
@@ -1058,6 +1068,12 @@ body[data-theme="dark"] .developer-eyebrow {
 
 body[data-theme="dark"] .social-link.is-github {
   background: #0f172a;
+  border: 1px solid #475569;
+  color: #f8fafc;
+}
+
+body[data-theme="dark"] .social-link.is-tiktok {
+  background: #000000;
   border: 1px solid #475569;
   color: #f8fafc;
 }
@@ -1681,10 +1697,23 @@ body {
 }
 
 .dashboard-sidebar {
+  position: sticky;
+  top: 18px;
+  max-height: calc(100vh - 36px);
   display: flex;
   flex-direction: column;
   gap: 16px;
   align-self: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.topics-panel .sidebar-panel-heading h2 {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: normal;
 }
 
 .sidebar-panel {
@@ -2320,6 +2349,12 @@ body[data-theme="dark"] .topic-chip:hover {
 }
 
 @media (max-width: 720px) {
+  .dashboard-sidebar {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
   .header-inner {
     flex-wrap: wrap;
     align-items: center;
