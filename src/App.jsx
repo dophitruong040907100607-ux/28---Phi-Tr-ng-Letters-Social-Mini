@@ -3,15 +3,58 @@ import Header from "./components/Header";
 import CreatePostForm from "./components/CreatePostForm";
 import NewsFeed from "./components/NewsFeed";
 import Footer from "./components/Footer";
-import { initialPosts } from "./data/posts";
+import { defaultPostImages, initialPosts } from "./data/posts";
 import { getPosts, sendPost } from "./services/postService";
 
 const POSTS_STORAGE_KEY = "letters-social-posts-v1";
 const THEME_STORAGE_KEY = "letters-social-theme-v1";
 
+function getFallbackImageForPost(postId, index = 0) {
+  const numericMatch = String(postId).match(/\d+/);
+  const pick = numericMatch ? Math.max(Number(numericMatch[0]) - 1, 0) : index;
+  return defaultPostImages[pick % defaultPostImages.length];
+}
+
+function isStaleBundledImage(url) {
+  return (
+    typeof url === "string" &&
+    /\/(?:src\/)?assets\/post-\d+(?:-[^/.]+)?\.jpg$/i.test(url)
+  );
+}
+
+function attachDefaultImages(posts) {
+  const initialImageMap = new Map(
+    initialPosts.map((post) => [post.id, post.image])
+  );
+  return posts.map((post, index) => {
+    const isInitialPost = initialImageMap.has(post.id);
+    const isApiPost = String(post.id).startsWith("api-");
+    const defaultImg = isInitialPost
+      ? initialImageMap.get(post.id)
+      : isApiPost
+        ? getFallbackImageForPost(post.id, index)
+        : "";
+
+    if (!defaultImg) {
+      return isStaleBundledImage(post.image) ? { ...post, image: "" } : post;
+    }
+
+    if (!post.image || isStaleBundledImage(post.image)) {
+      return { ...post, image: defaultImg };
+    }
+    return post;
+  });
+}
+
 function mergeUniquePosts(current, apiPosts) {
   const existingIds = new Set(current.map((post) => post.id));
-  const newApiPosts = apiPosts.filter((post) => !existingIds.has(post.id));
+  const newApiPosts = apiPosts
+    .filter((post) => !existingIds.has(post.id))
+    .map((post, index) =>
+      post.image
+        ? post
+        : { ...post, image: getFallbackImageForPost(post.id, index) }
+    );
   return [...current, ...newApiPosts];
 }
 
@@ -20,7 +63,7 @@ function loadInitialPosts() {
     const saved = localStorage.getItem(POSTS_STORAGE_KEY);
     if (!saved) return initialPosts;
     const parsed = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed : initialPosts;
+    return Array.isArray(parsed) ? attachDefaultImages(parsed) : initialPosts;
   } catch {
     return initialPosts;
   }
@@ -39,6 +82,9 @@ function App() {
   const [darkMode, setDarkMode] = useState(loadInitialDarkMode);
   const [showFeed, setShowFeed] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showMap, setShowMap] = useState(true);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachLocation, setAttachLocation] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
   const [likedOnly, setLikedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -106,6 +152,9 @@ function App() {
       const localPost = {
         id: `local-${Date.now()}`,
         ...newPostData,
+        ...(attachLocation && selectedLocation
+          ? { location: selectedLocation }
+          : {}),
         time: formattedTime,
         likes: 0,
         liked: false,
@@ -114,6 +163,7 @@ function App() {
 
       setPosts((current) => [localPost, ...current]);
       setShowForm(false);
+      setAttachLocation(false);
       setShowFeed(true);
       setSelectedTopic("Tất cả");
       setLikedOnly(false);
@@ -169,7 +219,12 @@ function App() {
     setPosts((prev) =>
       prev.map((post) =>
         post.id === id
-          ? { ...post, content: updates.content, topic: updates.topic }
+          ? {
+              ...post,
+              content: updates.content,
+              topic: updates.topic,
+              ...(updates.image !== undefined ? { image: updates.image } : {}),
+            }
           : post
       )
     );
@@ -314,6 +369,21 @@ function App() {
                 {sendError}
               </p>
             )}
+            {attachLocation && selectedLocation && (
+              <p className="api-status is-loading attached-location-banner">
+                <span>
+                  📍 Đính kèm vị trí: {selectedLocation.lat.toFixed(5)},{" "}
+                  {selectedLocation.lng.toFixed(5)}
+                </span>
+                <button
+                  type="button"
+                  className="cancel-button"
+                  onClick={() => setAttachLocation(false)}
+                >
+                  Bỏ vị trí
+                </button>
+              </p>
+            )}
             <CreatePostForm onAddPost={handleAddPost} sending={sending} />
           </div>
         )}
@@ -428,7 +498,18 @@ function App() {
           />
         )}
       </main>
-      <Footer />
+      <Footer
+        showMap={showMap}
+        onToggleMap={() => setShowMap((v) => !v)}
+        selectedLocation={selectedLocation}
+        onLocationChange={setSelectedLocation}
+        attachLocation={attachLocation}
+        onAttachLocation={() => {
+          setAttachLocation(true);
+          setShowForm(true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
     </>
   );
 }

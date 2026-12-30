@@ -22,9 +22,13 @@ function PostCard({
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(post.content);
   const [editTopic, setEditTopic] = useState(post.topic || "React");
+  const [editImage, setEditImage] = useState(post.image || "");
   const [editError, setEditError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showImageModal, setShowImageModal] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState("");
   const isLongPost = post.content.length > 120;
+  const isImageBroken = Boolean(post.image && failedImageUrl === post.image);
   const comments = post.comments || [];
   const reactionCounts = post.reactions || {};
   const totalReactions = Object.values(reactionCounts).reduce(
@@ -46,6 +50,7 @@ function PostCard({
   function handleStartEdit() {
     setEditContent(post.content);
     setEditTopic(post.topic || "React");
+    setEditImage(post.image || "");
     setEditError("");
     setConfirmDelete(false);
     setIsEditing(true);
@@ -62,7 +67,12 @@ function PostCard({
       setEditError("Nội dung không được vượt quá 250 ký tự.");
       return;
     }
-    onEdit(post.id, { content: cleanContent, topic: editTopic });
+    onEdit(post.id, {
+      content: cleanContent,
+      topic: editTopic,
+      image: editImage.trim(),
+    });
+    setFailedImageUrl("");
     setIsEditing(false);
     setEditError("");
   }
@@ -102,6 +112,24 @@ function PostCard({
             }}
             aria-label="Chỉnh sửa nội dung bài viết"
           />
+          <div className="edit-image-row">
+            <input
+              type="url"
+              value={editImage}
+              onChange={(e) => setEditImage(e.target.value)}
+              placeholder="URL ảnh (để trống nếu muốn gỡ ảnh)..."
+              aria-label="Chỉnh sửa URL ảnh"
+            />
+            {editImage && (
+              <button
+                type="button"
+                className="cancel-button"
+                onClick={() => setEditImage("")}
+              >
+                Gỡ ảnh
+              </button>
+            )}
+          </div>
           {editError && <small className="error-text">{editError}</small>}
           <div className="edit-post-actions">
             <button
@@ -131,6 +159,47 @@ function PostCard({
             </button>
           )}
         </>
+      )}
+      {post.image && !isEditing && (
+        <div className="post-image-wrap">
+          {isImageBroken ? (
+            <div className="broken-image-fallback">
+              <p style={{ margin: "0 0 8px" }}>
+                Không tải được hình ảnh (link không phải ảnh trực tiếp hoặc bị chặn tải).
+              </p>
+              <button
+                type="button"
+                className="cancel-button"
+                onClick={() => {
+                  onEdit(post.id, {
+                    content: post.content,
+                    topic: post.topic || "React",
+                    image: "",
+                  });
+                  setFailedImageUrl("");
+                }}
+              >
+                Gỡ ảnh lỗi
+              </button>
+            </div>
+          ) : (
+            <img
+              src={post.image}
+              alt={`Ảnh minh họa bài viết của ${post.author}`}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              onClick={() => setShowImageModal(true)}
+              onError={() => setFailedImageUrl(post.image)}
+            />
+          )}
+        </div>
+      )}
+      {post.location && (
+        <p className="post-location">
+          <span aria-hidden="true">📍</span>
+          Có vị trí đính kèm ({post.location.lat.toFixed(5)},{" "}
+          {post.location.lng.toFixed(5)})
+        </p>
       )}
       <div className="reaction-bar">
         <div className="reaction-picker" aria-label="Chọn cảm xúc">
@@ -238,6 +307,31 @@ function PostCard({
           </div>
         )}
       </div>
+
+      {showImageModal && post.image && (
+        <div
+          className="image-lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Ảnh bài viết của ${post.author}`}
+          onClick={() => setShowImageModal(false)}
+        >
+          <button
+            type="button"
+            className="image-lightbox-close"
+            onClick={() => setShowImageModal(false)}
+            aria-label="Đóng ảnh"
+          >
+            ×
+          </button>
+          <img
+            src={post.image}
+            alt={`Ảnh bài viết của ${post.author}`}
+            referrerPolicy="no-referrer"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </article>
   );
 }

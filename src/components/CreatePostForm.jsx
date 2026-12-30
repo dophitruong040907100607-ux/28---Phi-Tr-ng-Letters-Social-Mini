@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const MAX_CONTENT_LENGTH = 250;
+const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 
 function sanitizeText(rawText) {
   return rawText
@@ -13,7 +14,12 @@ function CreatePostForm({ onAddPost, sending = false }) {
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState("React");
   const [content, setContent] = useState("");
+  const [image, setImage] = useState("");
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [imageError, setImageError] = useState("");
+  const [previewBroken, setPreviewBroken] = useState(false);
   const [errors, setErrors] = useState({});
+  const fileInputRef = useRef(null);
 
   function validateForm(cleanAuthor, cleanContent) {
     const nextErrors = {};
@@ -35,6 +41,56 @@ function CreatePostForm({ onAddPost, sending = false }) {
     return nextErrors;
   }
 
+  function handleImageFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setImageError("Vui lòng chọn đúng định dạng tệp ảnh.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      setImageError("Ảnh quá lớn (tối đa 2MB). Hãy chọn ảnh nhẹ hơn hoặc dán URL.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImage(String(reader.result));
+      setPreviewBroken(false);
+      setImageUrlInput("");
+      setImageError("");
+    };
+    reader.onerror = () => {
+      setImageError("Không thể đọc tệp ảnh này.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleApplyImageUrl() {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    if (!/^https?:\/\//i.test(trimmed)) {
+      setImageError("URL ảnh phải bắt đầu bằng http:// hoặc https://");
+      return;
+    }
+    setImage(trimmed);
+    setPreviewBroken(false);
+    setImageError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function handleRemoveImage() {
+    setImage("");
+    setPreviewBroken(false);
+    setImageUrlInput("");
+    setImageError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
 
@@ -47,10 +103,26 @@ function CreatePostForm({ onAddPost, sending = false }) {
       return;
     }
 
+    if (image && previewBroken) {
+      setImageError("Ảnh hiện tại không tải được. Hãy gỡ ảnh hoặc chọn ảnh/URL khác.");
+      return;
+    }
+
+    let finalImage = image;
+    if (!finalImage && imageUrlInput.trim()) {
+      const trimmed = imageUrlInput.trim();
+      if (!/^https?:\/\//i.test(trimmed)) {
+        setImageError("URL ảnh phải bắt đầu bằng http:// hoặc https://");
+        return;
+      }
+      finalImage = trimmed;
+    }
+
     const success = await onAddPost({
       author: cleanAuthor,
       topic,
       content: cleanContent,
+      ...(finalImage ? { image: finalImage } : {}),
     });
 
     if (success === false) return;
@@ -58,6 +130,7 @@ function CreatePostForm({ onAddPost, sending = false }) {
     setAuthor("");
     setTopic("React");
     setContent("");
+    handleRemoveImage();
     setErrors({});
   }
 
@@ -120,6 +193,76 @@ function CreatePostForm({ onAddPost, sending = false }) {
           />
           {errors.content && (
             <small className="error-text">{errors.content}</small>
+          )}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="post-image-url">Hình ảnh đính kèm (tùy chọn)</label>
+          <div className="image-picker-row">
+            <input
+              ref={fileInputRef}
+              id="post-image-file"
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={handleImageFileChange}
+            />
+            <button
+              type="button"
+              className="upload-image-button"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <span aria-hidden="true">🖼</span>
+              Chọn ảnh từ máy
+            </button>
+            <input
+              id="post-image-url"
+              type="url"
+              placeholder="Hoặc dán URL ảnh (https://...)"
+              value={imageUrlInput}
+              onChange={(e) => {
+                setImageUrlInput(e.target.value);
+                if (imageError) setImageError("");
+              }}
+            />
+            <button
+              type="button"
+              className="cancel-button"
+              onClick={handleApplyImageUrl}
+              disabled={!imageUrlInput.trim()}
+            >
+              Chèn
+            </button>
+          </div>
+          {imageError && <small className="error-text">{imageError}</small>}
+          {image && (
+            <div className="form-image-preview">
+              {previewBroken ? (
+                <div className="broken-image-fallback">
+                  Không tải được ảnh từ URL này. Hãy kiểm tra lại link trực tiếp (.jpg, .png, .webp) hoặc chọn ảnh từ máy.
+                </div>
+              ) : (
+                <img
+                  src={image}
+                  alt="Xem trước ảnh bài viết"
+                  referrerPolicy="no-referrer"
+                  onError={() => {
+                    setPreviewBroken(true);
+                    setImageError(
+                      "Link này không phải ảnh trực tiếp hoặc bị chặn tải."
+                    );
+                  }}
+                />
+              )}
+              <button
+                type="button"
+                className="remove-image-button"
+                onClick={handleRemoveImage}
+                aria-label="Gỡ ảnh"
+              >
+                ×
+              </button>
+            </div>
           )}
         </div>
 
